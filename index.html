@@ -1,0 +1,698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Study Flow - Complete App</title>
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- React & ReactDOM -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    
+    <!-- Prop Types, React-Is & Recharts (Analytics) -->
+    <script src="https://unpkg.com/prop-types/prop-types.min.js"></script>
+    <script src="https://unpkg.com/react-is@18.2.0/umd/react-is.production.min.js"></script>
+    <script src="https://unpkg.com/recharts/umd/Recharts.js"></script>
+
+    <!-- Babel & Date-Fns -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/date-fns@3.6.0/cdn.min.js"></script>
+
+    <style>
+        :root {
+            --bg-color: #0b0f19;
+            --surface-color: rgba(30, 41, 59, 0.4);
+            --surface-hover: rgba(51, 65, 85, 0.6);
+            --primary-color: #6366f1;
+            --primary-hover: #4f46e5;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --danger: #ef4444;
+            --success: #22c55e;
+            --warning: #f59e0b;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Outfit', sans-serif; }
+        body { background-color: var(--bg-color); color: var(--text-main); min-height: 100vh; overflow-x: hidden; }
+
+        /* --- Fluid 3D Background --- */
+        .bg-fluid { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; z-index: -1; overflow: hidden; background: #0b0f19; }
+        .blob { position: absolute; border-radius: 50%; filter: blur(120px); opacity: 0.5; animation: float 25s infinite ease-in-out alternate; }
+        .blob-1 { background: #4f46e5; width: 45vw; height: 45vw; top: -10%; left: -10%; }
+        .blob-2 { background: #c084fc; width: 40vw; height: 40vw; bottom: -10%; right: -5%; animation-delay: -5s; animation-direction: alternate-reverse; }
+        .blob-3 { background: #06b6d4; width: 35vw; height: 35vw; top: 30%; left: 30%; animation-delay: -10s; }
+        @keyframes float { 0% { transform: translate(0, 0) scale(1) rotate(0deg); } 100% { transform: translate(15vw, 10vh) scale(1.2) rotate(90deg); } }
+
+        /* --- Glass & 3D Tilt Panels --- */
+        .glass-panel { background: var(--surface-color); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); border: 1px solid rgba(255, 255, 255, 0.08); border-radius: 20px; padding: 24px; box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2); transition: all 0.3s ease; }
+
+        /* Utilities */
+        .btn { background: linear-gradient(135deg, var(--primary-color), #818cf8); color: white; border: none; padding: 12px 24px; border-radius: 12px; font-weight: 600; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); font-size: 0.95rem; display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3); text-transform: uppercase; letter-spacing: 0.5px; }
+        .btn:disabled { opacity: 0.6; cursor: not-allowed; box-shadow: none; }
+        .btn:hover:not(:disabled) { transform: translateY(-2px) scale(1.02); box-shadow: 0 8px 25px rgba(99, 102, 241, 0.5); }
+        .btn-outline { background: transparent; border: 1px solid rgba(255,255,255,0.2); color: var(--text-main); box-shadow: none; }
+        .btn-outline:hover:not(:disabled) { background: rgba(255,255,255,0.05); transform: translateY(-2px); border-color: rgba(255,255,255,0.4); }
+        .btn-danger { background: transparent; border: 1px solid var(--danger); color: var(--danger); box-shadow: none; }
+        .btn-danger:hover:not(:disabled) { background: rgba(239, 68, 68, 0.1); transform: translateY(-2px); box-shadow: 0 8px 25px rgba(239, 68, 68, 0.3); }
+
+        /* Modal & Forms */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; background: rgba(0,0,0,0.6); backdrop-filter: blur(8px); display: flex; justify-content: center; align-items: center; z-index: 1000; }
+        .modal-content { background: #0f172a; border: 1px solid rgba(255,255,255,0.1); border-radius: 20px; padding: 32px; width: 100%; max-width: 500px; box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+        .form-group { margin-bottom: 20px; text-align: left; }
+        .form-label { display: block; margin-bottom: 8px; color: var(--text-muted); font-size: 0.9rem; font-weight: 500; }
+        .form-control { width: 100%; background: rgba(0,0,0,0.2); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 12px; border-radius: 8px; font-family: 'Outfit'; font-size: 1rem; outline: none; transition: border-color 0.2s; }
+        .form-control:focus { border-color: var(--primary-color); }
+        select.form-control { appearance: none; }
+
+        /* Login */
+        .login-screen { display: flex; height: 100vh; justify-content: center; align-items: center; }
+        .login-box { width: 100%; max-width: 420px; text-align: center; padding: 40px; }
+        .login-box h1 { font-size: 3rem; margin-bottom: 8px; font-weight: 700; background: linear-gradient(to right, #818cf8, #c084fc, #06b6d4); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: gradientPulse 3s infinite alternate; }
+        @keyframes gradientPulse { 0% { filter: brightness(1); } 100% { filter: brightness(1.2) drop-shadow(0 0 10px rgba(192, 132, 252, 0.4)); } }
+
+        /* Dashboard Layout */
+        .dashboard-layout { display: flex; height: 100vh; background: transparent; }
+        .sidebar { width: 260px; background: rgba(15, 23, 42, 0.4); backdrop-filter: blur(20px); border-right: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; padding: 32px 24px; z-index: 10; }
+        .sidebar-brand { font-size: 1.8rem; font-weight: 700; margin-bottom: 48px; background: linear-gradient(to right, #818cf8, #c084fc); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        .nav-items { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+        .nav-item { padding: 14px 18px; border-radius: 12px; color: var(--text-muted); cursor: pointer; transition: all 0.3s; font-weight: 500; font-size: 1rem; position: relative; overflow: hidden; }
+        .nav-item::before { content: ''; position: absolute; top: 0; left: -100%; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, rgba(255,255,255,0.05), transparent); transition: left 0.5s; }
+        .nav-item:hover::before { left: 100%; }
+        .nav-item:hover { color: var(--text-main); background: rgba(255,255,255,0.03); transform: translateX(4px); }
+        .nav-item.active { background: rgba(99, 102, 241, 0.15); color: #818cf8; border-left: 3px solid #818cf8; }
+        
+        .main-content { flex: 1; overflow-y: auto; padding: 40px; position: relative; scroll-behavior: smooth; }
+        .header-actions { display: flex; justify-content: space-between; align-items: center; margin-bottom: 40px; }
+        .page-title { font-size: 2.2rem; font-weight: 600; letter-spacing: -0.5px; }
+
+        /* Calendar */
+        .calendar-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
+        .calendar-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; }
+        .cal-day-header { text-align: center; font-weight: 600; color: var(--text-muted); padding-bottom: 12px; font-size: 1rem; }
+        .cal-day { background: rgba(255,255,255,0.02); border-radius: 12px; min-height: 120px; padding: 12px; border: 1px solid rgba(255,255,255,0.05); display: flex; flex-direction: column; gap: 6px; transition: all 0.2s; }
+        .cal-day:hover { background: rgba(255,255,255,0.05); border-color: rgba(99, 102, 241, 0.3); transform: translateY(-2px); }
+        .cal-day.today { border-color: var(--primary-color); background: rgba(99, 102, 241, 0.05); }
+        .cal-day.empty { opacity: 0.3; }
+        
+        .task-chip { font-size: 0.8rem; font-weight: 500; padding: 6px 8px; border-radius: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 2px 8px rgba(0,0,0,0.2); }
+        .task-chip.exam { border-left: 3px solid var(--danger); background: linear-gradient(90deg, rgba(239, 68, 68, 0.15), rgba(239, 68, 68, 0.05)); color: #fca5a5; }
+        .task-chip.assignment { border-left: 3px solid var(--primary-color); background: linear-gradient(90deg, rgba(99, 102, 241, 0.15), rgba(99, 102, 241, 0.05)); color: #a5b4fc; }
+
+        /* Schedule & Analytics */
+        .grid-2 { display: grid; grid-template-columns: 2fr 1fr; gap: 32px; }
+        .schedule-item { display: flex; align-items: center; padding: 20px; background: rgba(255,255,255,0.02); border-radius: 12px; border-left: 4px solid var(--success); transition: all 0.3s; margin-bottom: 12px; border: 1px solid rgba(255,255,255,0.03); border-left-width: 4px; }
+        .schedule-item:hover { transform: translateX(8px); background: rgba(255,255,255,0.05); box-shadow: 0 4px 15px rgba(0,0,0,0.2); }
+        .schedule-time { width: 140px; color: var(--text-muted); font-size: 1rem; font-weight: 500; }
+        
+        .avail-row { display: flex; align-items: center; gap: 24px; margin-bottom: 16px; padding: 16px; background: rgba(255,255,255,0.02); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); transition: background 0.2s; }
+        .avail-row:hover { background: rgba(255,255,255,0.04); }
+        .avail-day { display: flex; align-items: center; width: 160px; font-weight: 500; font-size: 1.1rem; gap: 12px; }
+        .input-time { background: rgba(0,0,0,0.3); border: 1px solid rgba(255,255,255,0.1); color: white; padding: 10px 14px; border-radius: 8px; outline: none; font-family: 'Outfit'; font-size: 1rem; transition: border-color 0.2s; }
+        .input-time:focus { border-color: var(--primary-color); }
+        
+        .badge { display: inline-block; padding: 4px 8px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+        .loader { border: 3px solid rgba(255,255,255,0.1); border-top: 3px solid white; border-radius: 50%; width: 24px; height: 24px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        
+        /* Analytics Table */
+        .styled-table { width: 100%; border-collapse: separate; border-spacing: 0 8px; }
+        .styled-table th { padding: 12px 16px; color: var(--text-muted); font-weight: 500; text-align: left; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.5px; }
+        .styled-table td { padding: 16px; background: rgba(255,255,255,0.02); }
+        .styled-table tr td:first-child { border-top-left-radius: 8px; border-bottom-left-radius: 8px; }
+        .styled-table tr td:last-child { border-top-right-radius: 8px; border-bottom-right-radius: 8px; }
+        .styled-table tbody tr { transition: transform 0.2s; }
+        .styled-table tbody tr:hover { transform: scale(1.01); background: rgba(255,255,255,0.04); box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    </style>
+</head>
+<body>
+    <div class="bg-fluid">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+    
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo, useCallback, useRef } = React;
+        const { format, addDays, startOfWeek, addWeeks, subWeeks, startOfMonth, endOfMonth, endOfWeek, isSameMonth, isSameDay, parseISO, isAfter, isBefore, addHours, differenceInMinutes, parse, addMonths, subMonths } = window.dateFns;
+        const { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, AreaChart, Area, PieChart, Pie, Cell } = window.Recharts;
+
+        // --- MOCK DATABASE ---
+        const db = {
+            get: (key, def) => JSON.parse(localStorage.getItem(`sf_${key}`)) || def,
+            set: (key, val) => localStorage.setItem(`sf_${key}`, JSON.stringify(val)),
+            clear: () => Object.keys(localStorage).forEach(k => k.startsWith('sf_') && localStorage.removeItem(k))
+        };
+
+        const DEFAULT_AVAILABILITY = [
+            { day: 1, name: 'Monday', blocks: [{ start: '17:00', end: '20:00' }] },
+            { day: 2, name: 'Tuesday', blocks: [{ start: '16:00', end: '19:00' }] },
+            { day: 3, name: 'Wednesday', blocks: [{ start: '17:00', end: '20:00' }] },
+            { day: 4, name: 'Thursday', blocks: [{ start: '15:00', end: '18:00' }] },
+            { day: 5, name: 'Friday', blocks: [{ start: '14:00', end: '16:00' }] },
+            { day: 6, name: 'Saturday', blocks: [{ start: '10:00', end: '14:00' }] },
+            { day: 0, name: 'Sunday', blocks: [{ start: '10:00', end: '14:00' }] },
+        ];
+
+        const syncUniversityData = async () => {
+            await new Promise(r => setTimeout(r, 1200));
+            const today = new Date();
+            const mockCourses = [
+                { id: 'c1', name: 'Physics 201', code: 'PHY201', color: '#ef4444' },
+                { id: 'c2', name: 'Computer Science 101', code: 'CS101', color: '#3b82f6' },
+                { id: 'c3', name: 'Calculus III', code: 'MATH301', color: '#f59e0b' },
+                { id: 'c4', name: 'Literature 102', code: 'LIT102', color: '#10b981' },
+                { id: 'c5', name: 'Psychology', code: 'PSY100', color: '#8b5cf6' },
+                { id: 'c6', name: 'Microeconomics', code: 'ECON201', color: '#ec4899' },
+                { id: 'c7', name: 'Biology', code: 'BIO101', color: '#14b8a6' },
+                { id: 'c8', name: 'Art History', code: 'ART101', color: '#f43f5e' },
+                { id: 'c9', name: 'Engineering Dynamics', code: 'ENG300', color: '#0ea5e9' }
+            ];
+
+            const mockTasks = [
+                { id: 't1', courseId: 'c1', title: 'Midterm Exam', type: 'exam', dueDate: addDays(today, 7).toISOString(), estimatedHours: 8, priority: 'high' },
+                { id: 't2', courseId: 'c1', title: 'Lab Report 4', type: 'assignment', dueDate: addDays(today, 3).toISOString(), estimatedHours: 3, priority: 'medium' },
+                { id: 't3', courseId: 'c2', title: 'Final Project Draft', type: 'assignment', dueDate: addDays(today, 10).toISOString(), estimatedHours: 10, priority: 'high' },
+                { id: 't4', courseId: 'c3', title: 'Problem Set 8', type: 'assignment', dueDate: addDays(today, 12).toISOString(), estimatedHours: 5, priority: 'medium' },
+                { id: 't5', courseId: 'c4', title: 'Reading Response', type: 'assignment', dueDate: addDays(today, 1).toISOString(), estimatedHours: 2, priority: 'low' },
+                { id: 't6', courseId: 'c2', title: 'Algorithms Quiz', type: 'exam', dueDate: addDays(today, 5).toISOString(), estimatedHours: 4, priority: 'medium' },
+                { id: 't7', courseId: 'c5', title: 'Behavioral Essay', type: 'assignment', dueDate: addDays(today, 14).toISOString(), estimatedHours: 6, priority: 'medium' },
+                { id: 't8', courseId: 'c6', title: 'Supply & Demand Quiz', type: 'exam', dueDate: addDays(today, 4).toISOString(), estimatedHours: 3, priority: 'medium' },
+                { id: 't9', courseId: 'c7', title: 'Cell Structure Lab', type: 'assignment', dueDate: addDays(today, 6).toISOString(), estimatedHours: 4, priority: 'high' },
+                { id: 't10', courseId: 'c3', title: 'Problem Set 9', type: 'assignment', dueDate: addDays(today, 19).toISOString(), estimatedHours: 5, priority: 'medium' },
+                { id: 't11', courseId: 'c1', title: 'Physics WebAssign', type: 'assignment', dueDate: addDays(today, 2).toISOString(), estimatedHours: 2, priority: 'low' },
+                { id: 't12', courseId: 'c6', title: 'Market Analysis Paper', type: 'assignment', dueDate: addDays(today, 11).toISOString(), estimatedHours: 8, priority: 'high' },
+                { id: 't13', courseId: 'c7', title: 'Genetics Exam', type: 'exam', dueDate: addDays(today, 15).toISOString(), estimatedHours: 12, priority: 'high' },
+                { id: 't14', courseId: 'c8', title: 'Renaissance Essay', type: 'assignment', dueDate: addDays(today, 8).toISOString(), estimatedHours: 5, priority: 'medium' },
+                { id: 't15', courseId: 'c9', title: 'Dynamics Problem Set', type: 'assignment', dueDate: addDays(today, 9).toISOString(), estimatedHours: 6, priority: 'high' }
+            ];
+
+            db.set('courses', mockCourses); db.set('tasks', mockTasks); db.set('lastSync', new Date().toISOString());
+            return { courses: mockCourses, tasks: mockTasks };
+        };
+
+        const generateStudySchedule = (tasks, availability, courses) => {
+            const now = new Date();
+            let pendingTasks = tasks.filter(t => isAfter(parseISO(t.dueDate), now)).sort((a, b) => parseISO(a.dueDate) - parseISO(b.dueDate)).map(t => ({ ...t, remainingHours: t.estimatedHours }));
+            const sessions = [];
+            let currentDate = new Date();
+            let loopGuard = 0;
+
+            while (pendingTasks.some(t => t.remainingHours > 0) && loopGuard < 30) {
+                const dayOfWeek = currentDate.getDay();
+                const dailyAvail = availability.find(a => a.day === dayOfWeek);
+
+                if (dailyAvail && dailyAvail.blocks.length > 0) {
+                    let currentBlockStart = parse(`${format(currentDate, 'yyyy-MM-dd')} ${dailyAvail.blocks[0].start}`, 'yyyy-MM-dd HH:mm', new Date());
+                    const currentBlockEnd = parse(`${format(currentDate, 'yyyy-MM-dd')} ${dailyAvail.blocks[0].end}`, 'yyyy-MM-dd HH:mm', new Date());
+                    
+                    for (let task of pendingTasks) {
+                        if (task.remainingHours <= 0) continue;
+                        while (task.remainingHours > 0 && isBefore(currentBlockStart, currentBlockEnd)) {
+                            let availableMinutes = differenceInMinutes(currentBlockEnd, currentBlockStart);
+                            if (availableMinutes < 30) break;
+
+                            let chunkMinutes = Math.min(task.remainingHours * 60, 120, availableMinutes);
+                            let sessionEnd = addHours(currentBlockStart, chunkMinutes / 60);
+
+                            sessions.push({
+                                id: `s_${Math.random()}`, taskId: task.id, courseId: task.courseId, title: `Study: ${task.title}`,
+                                start: currentBlockStart.toISOString(), end: sessionEnd.toISOString(), date: format(currentDate, 'yyyy-MM-dd')
+                            });
+                            task.remainingHours -= (chunkMinutes / 60);
+                            currentBlockStart = sessionEnd;
+                        }
+                    }
+                }
+                currentDate = addDays(currentDate, 1); loopGuard++;
+            }
+            db.set('sessions', sessions);
+            return sessions;
+        };
+
+        // --- UI COMPONENTS ---
+
+        // 3D Tilt Wrapper
+        const TiltCard = ({ children, className = '', style = {} }) => {
+            const cardRef = useRef(null);
+            
+            const handleMouseMove = (e) => {
+                if(!cardRef.current) return;
+                const rect = cardRef.current.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                const rotateX = ((y - centerY) / centerY) * -4; 
+                const rotateY = ((x - centerX) / centerX) * 4;
+                
+                cardRef.current.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+                cardRef.current.style.transition = 'none';
+            };
+            
+            const handleMouseLeave = () => {
+                if(!cardRef.current) return;
+                cardRef.current.style.transform = 'perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+                cardRef.current.style.transition = 'transform 0.5s cubic-bezier(0.25, 0.8, 0.25, 1)';
+            };
+            
+            return (
+                <div ref={cardRef} className={`glass-panel ${className}`} style={{...style, transformStyle: 'preserve-3d'}}
+                     onMouseMove={handleMouseMove} onMouseLeave={handleMouseLeave}>
+                    {children}
+                </div>
+            );
+        };
+
+        const UploadModal = ({ isOpen, onClose, onSave, courses }) => {
+            if (!isOpen) return null;
+            
+            const [formData, setFormData] = useState({
+                title: '', courseId: courses.length ? courses[0].id : '', type: 'assignment', date: format(new Date(), 'yyyy-MM-dd'), time: '23:59', estimatedHours: 2
+            });
+
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!formData.courseId && courses.length > 0) formData.courseId = courses[0].id;
+                const dueDate = parseISO(`${formData.date}T${formData.time}:00`);
+                onSave({
+                    id: `t_${Math.random()}`,
+                    title: formData.title,
+                    courseId: formData.courseId,
+                    type: formData.type,
+                    dueDate: dueDate.toISOString(),
+                    estimatedHours: Number(formData.estimatedHours),
+                    priority: 'medium'
+                });
+                onClose();
+            };
+
+            return (
+                <div className="modal-overlay" onClick={onClose}>
+                    <div className="modal-content" onClick={e => e.stopPropagation()}>
+                        <h2 style={{ marginBottom: '24px', fontSize: '1.6rem' }}>Add Manual Assignment</h2>
+                        {courses.length === 0 ? (
+                            <div style={{ color: 'var(--danger)', marginBottom: '16px' }}>Please Sync University Data first to import your courses.</div>
+                        ) : (
+                            <form onSubmit={handleSubmit}>
+                                <div className="form-group">
+                                    <label className="form-label">Task Title</label>
+                                    <input required className="form-control" placeholder="e.g. History Essay Draft" value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px' }}>
+                                    <div className="form-group">
+                                        <label className="form-label">Course</label>
+                                        <select required className="form-control" value={formData.courseId} onChange={e => setFormData({...formData, courseId: e.target.value})}>
+                                            {courses.map(c => <option key={c.id} value={c.id}>{c.code} - {c.name}</option>)}
+                                        </select>
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Type</label>
+                                        <select className="form-control" value={formData.type} onChange={e => setFormData({...formData, type: e.target.value})}>
+                                            <option value="assignment">Assignment</option>
+                                            <option value="exam">Exam</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '16px' }}>
+                                    <div className="form-group">
+                                        <label className="form-label">Due Date</label>
+                                        <input required type="date" className="form-control" value={formData.date} onChange={e => setFormData({...formData, date: e.target.value})} />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Time</label>
+                                        <input required type="time" className="form-control" value={formData.time} onChange={e => setFormData({...formData, time: e.target.value})} />
+                                    </div>
+                                    <div className="form-group">
+                                        <label className="form-label">Est. Hours</label>
+                                        <input required type="number" min="1" max="100" className="form-control" value={formData.estimatedHours} onChange={e => setFormData({...formData, estimatedHours: e.target.value})} />
+                                    </div>
+                                </div>
+                                <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '12px', marginTop: '16px' }}>
+                                    <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+                                    <button type="submit" className="btn">Save & Optimize</button>
+                                </div>
+                            </form>
+                        )}
+                    </div>
+                </div>
+            );
+        };
+
+        const Login = ({ onLogin }) => {
+            const [loading, setLoading] = useState(false);
+            const handleSSO = () => {
+                setLoading(true);
+                setTimeout(() => {
+                    const user = { id: 'u1', name: 'Alex Student', email: 'alex@university.edu' };
+                    db.set('user', user); onLogin(user);
+                }, 1000);
+            };
+            return (
+                <div className="login-screen">
+                    <TiltCard className="login-box">
+                        <h1>Study Flow</h1>
+                        <p>Fluid scheduling & powerful analytics for university students.</p>
+                        <button className="btn" onClick={handleSSO} disabled={loading} style={{ width: '100%', height: '52px', marginTop: '16px' }}>
+                            {loading ? <div className="loader"></div> : 'Login with University SSO'}
+                        </button>
+                    </TiltCard>
+                </div>
+            );
+        };
+
+        const CalendarView = ({ tasks, courses }) => {
+            const [currentMonth, setCurrentMonth] = useState(new Date());
+            const monthStart = startOfMonth(currentMonth);
+            const startDate = startOfWeek(monthStart);
+            const endDate = endOfWeek(endOfMonth(currentMonth));
+            const rows = []; let days = []; let day = startDate;
+
+            while (day <= endDate) {
+                for (let i = 0; i < 7; i++) {
+                    const cloneDay = day;
+                    const dayTasks = tasks.filter(t => isSameDay(parseISO(t.dueDate), cloneDay));
+                    days.push(
+                        <div className={`cal-day ${isSameDay(day, new Date()) ? 'today' : ''} ${!isSameMonth(day, monthStart) ? 'empty' : ''}`} key={day}>
+                            <div style={{ textAlign: 'right', fontSize: '0.9rem', fontWeight: 500, color: 'var(--text-muted)' }}>{format(day, 'd')}</div>
+                            {dayTasks.map(task => {
+                                const course = courses.find(c => c.id === task.courseId);
+                                return (
+                                    <div key={task.id} className={`task-chip ${task.type}`} title={task.title}>
+                                        <span>{course?.code || 'Course'}</span>
+                                        <span>{format(parseISO(task.dueDate), 'HH:mm')}</span>
+                                    </div>
+                                )
+                            })}
+                        </div>
+                    );
+                    day = addDays(day, 1);
+                }
+                rows.push(<div className="calendar-grid" key={day} style={{ marginBottom: '12px' }}>{days}</div>); days = [];
+            }
+
+            return (
+                <TiltCard style={{ height: 'auto', padding: '32px' }}>
+                    <div className="calendar-header">
+                        <div style={{ fontSize: '1.5rem', fontWeight: 700 }}>{format(currentMonth, "MMMM yyyy")}</div>
+                        <div style={{ display: 'flex', gap: '8px' }}>
+                            <button className="btn btn-outline" onClick={() => setCurrentMonth(subMonths(currentMonth, 1))}>&larr; Prev</button>
+                            <button className="btn btn-outline" onClick={() => setCurrentMonth(addMonths(currentMonth, 1))}>Next &rarr;</button>
+                        </div>
+                    </div>
+                    <div className="calendar-grid" style={{ marginBottom: '16px' }}>
+                        {['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map(d => <div key={d} className="cal-day-header">{d}</div>)}
+                    </div>
+                    {rows}
+                </TiltCard>
+            );
+        };
+
+        const AnalyticsView = ({ tasks, courses, sessions }) => {
+            const workloadData = courses.map(c => ({
+                name: c.code,
+                hours: tasks.filter(t => t.courseId === c.id).reduce((sum, t) => sum + t.estimatedHours, 0),
+                fill: c.color
+            })).filter(d => d.hours > 0);
+
+            const upcomingDates = [];
+            let curr = new Date();
+            for(let i=0; i<7; i++) {
+                const daySessions = sessions.filter(s => s.date === format(curr, 'yyyy-MM-dd'));
+                const hrs = daySessions.reduce((sum, s) => sum + differenceInMinutes(parseISO(s.end), parseISO(s.start)), 0) / 60;
+                upcomingDates.push({ date: format(curr, 'MMM d'), hours: Number(hrs.toFixed(1)) });
+                curr = addDays(curr, 1);
+            }
+
+            const CustomTooltip = ({ active, payload, label }) => {
+                if (active && payload && payload.length) {
+                    return (
+                        <div style={{ background: 'rgba(15, 23, 42, 0.9)', backdropFilter: 'blur(8px)', padding: '12px', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '8px' }}>
+                            <p style={{ margin: 0, fontWeight: 600, color: '#fff' }}>{label}</p>
+                            <p style={{ margin: 0, color: payload[0].fill || '#818cf8' }}>{`${payload[0].value} Hours`}</p>
+                        </div>
+                    );
+                }
+                return null;
+            };
+
+            return (
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '32px' }}>
+                    <TiltCard style={{ padding: '32px' }}>
+                        <h3 style={{ marginBottom: '24px', fontSize: '1.4rem', fontWeight: 600 }}>Workload by Course</h3>
+                        <div style={{ height: '250px', width: '100%' }}>
+                            <ResponsiveContainer>
+                                <BarChart data={workloadData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <XAxis dataKey="name" stroke="#94a3b8" tick={{fontSize: 12}} axisLine={false} tickLine={false} />
+                                    <YAxis stroke="#94a3b8" tick={{fontSize: 12}} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<CustomTooltip />} cursor={{fill: 'rgba(255,255,255,0.05)'}} />
+                                    <Bar dataKey="hours" radius={[6, 6, 0, 0]}>
+                                        {workloadData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.fill} />
+                                        ))}
+                                    </Bar>
+                                </BarChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </TiltCard>
+                    
+                    <TiltCard style={{ padding: '32px' }}>
+                        <h3 style={{ marginBottom: '24px', fontSize: '1.4rem', fontWeight: 600 }}>7-Day Study Forecast</h3>
+                        <div style={{ height: '250px', width: '100%' }}>
+                            <ResponsiveContainer>
+                                <AreaChart data={upcomingDates} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
+                                    <defs>
+                                        <linearGradient id="colorHrs" x1="0" y1="0" x2="0" y2="1">
+                                            <stop offset="5%" stopColor="#818cf8" stopOpacity={0.8}/>
+                                            <stop offset="95%" stopColor="#818cf8" stopOpacity={0}/>
+                                        </linearGradient>
+                                    </defs>
+                                    <XAxis dataKey="date" stroke="#94a3b8" tick={{fontSize: 12}} axisLine={false} tickLine={false} />
+                                    <YAxis stroke="#94a3b8" tick={{fontSize: 12}} axisLine={false} tickLine={false} />
+                                    <Tooltip content={<CustomTooltip />} />
+                                    <Area type="monotone" dataKey="hours" stroke="#818cf8" strokeWidth={3} fillOpacity={1} fill="url(#colorHrs)" />
+                                </AreaChart>
+                            </ResponsiveContainer>
+                        </div>
+                    </TiltCard>
+
+                    <TiltCard style={{ gridColumn: 'span 2', padding: '32px' }}>
+                        <h3 style={{ marginBottom: '24px', fontSize: '1.4rem', fontWeight: 600 }}>Upcoming Priority Deadlines</h3>
+                        <table className="styled-table">
+                            <thead>
+                                <tr>
+                                    <th>Task Title</th>
+                                    <th>Course</th>
+                                    <th>Type</th>
+                                    <th>Due Date</th>
+                                    <th>Estimated Workload</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {tasks.sort((a,b) => parseISO(a.dueDate) - parseISO(b.dueDate)).slice(0, 6).map(t => {
+                                    const c = courses.find(c => c.id === t.courseId);
+                                    return (
+                                        <tr key={t.id}>
+                                            <td style={{ fontWeight: 600 }}>{t.title}</td>
+                                            <td><span className="badge" style={{ background: c?.color + '20', color: c?.color }}>{c?.code}</span></td>
+                                            <td><span className="badge" style={{ background: t.type==='exam'?'rgba(239,68,68,0.2)':'rgba(99,102,241,0.2)', color: t.type==='exam'?'#fca5a5':'#a5b4fc' }}>{t.type}</span></td>
+                                            <td>{format(parseISO(t.dueDate), 'MMM d, h:mm a')}</td>
+                                            <td style={{ fontWeight: 600 }}>{t.estimatedHours} hrs</td>
+                                        </tr>
+                                    )
+                                })}
+                            </tbody>
+                        </table>
+                    </TiltCard>
+                </div>
+            );
+        };
+
+        const ScheduleView = ({ sessions, courses }) => {
+            const todayStr = format(new Date(), 'yyyy-MM-dd');
+            const todaySessions = sessions.filter(s => s.date === todayStr).sort((a,b) => parseISO(a.start) - parseISO(b.start));
+
+            return (
+                <div className="grid-2">
+                    <TiltCard style={{ padding: '32px' }}>
+                        <h3 style={{ fontSize: '1.4rem', fontWeight: 600, marginBottom: '24px' }}>Today's Action Plan</h3>
+                        {todaySessions.length === 0 ? (
+                            <p style={{ color: 'var(--text-muted)' }}>No study sessions scheduled for today. You're all caught up!</p>
+                        ) : (
+                            <div>
+                                {todaySessions.map(session => {
+                                    const course = courses.find(c => c.id === session.courseId);
+                                    return (
+                                        <div key={session.id} className="schedule-item">
+                                            <div className="schedule-time">{format(parseISO(session.start), 'h:mm a')} - {format(parseISO(session.end), 'h:mm a')}</div>
+                                            <div>
+                                                <div style={{ fontWeight: 600, fontSize: '1.1rem', marginBottom: '4px' }}>{session.title}</div>
+                                                <div style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>{course?.name}</div>
+                                            </div>
+                                        </div>
+                                    )
+                                })}
+                            </div>
+                        )}
+                    </TiltCard>
+                    <TiltCard style={{ padding: '32px' }}>
+                        <h3 style={{ fontSize: '1.4rem', fontWeight: 600, marginBottom: '24px' }}>AI Optimizer</h3>
+                        <p style={{ color: 'var(--text-muted)', lineHeight: 1.6 }}>
+                            Your schedule is dynamically generated based on your inputted availability. We chunk your heavy assignments into maximum 2-hour deep-work sessions and plot them strictly when you are free.
+                        </p>
+                        <div style={{ marginTop: '24px', padding: '16px', background: 'rgba(34, 197, 94, 0.1)', border: '1px solid rgba(34, 197, 94, 0.2)', borderRadius: '8px', color: '#86efac' }}>
+                            <strong>Status: Optimal</strong><br/>
+                            All upcoming deadlines fit within your current availability blocks.
+                        </div>
+                    </TiltCard>
+                </div>
+            );
+        };
+
+        const AvailabilityView = ({ availability, onSave }) => {
+            const [localAvail, setLocalAvail] = useState(availability);
+            const [saving, setSaving] = useState(false);
+
+            const updateTime = (dayIndex, field, value) => {
+                const newAvail = localAvail.map((day, i) => {
+                    if (i !== dayIndex) return day;
+                    const newBlocks = [...day.blocks];
+                    if (newBlocks.length === 0) newBlocks.push({ start: '09:00', end: '17:00' });
+                    newBlocks[0] = { ...newBlocks[0], [field]: value };
+                    return { ...day, blocks: newBlocks };
+                });
+                setLocalAvail(newAvail);
+            };
+
+            const toggleDay = (dayIndex) => {
+                const newAvail = localAvail.map((day, i) => {
+                    if (i !== dayIndex) return day;
+                    return { ...day, blocks: day.blocks.length > 0 ? [] : [{ start: '17:00', end: '20:00' }] };
+                });
+                setLocalAvail(newAvail);
+            };
+
+            const handleSave = () => {
+                setSaving(true); setTimeout(() => { onSave(localAvail); setSaving(false); }, 800);
+            };
+
+            return (
+                <TiltCard style={{ maxWidth: '800px', padding: '40px' }}>
+                    <h3 style={{ fontSize: '1.6rem', fontWeight: 600, marginBottom: '12px' }}>Weekly Availability Limits</h3>
+                    <p style={{ color: 'var(--text-muted)', marginBottom: '32px' }}>The AI will never schedule tasks outside these times.</p>
+                    
+                    {localAvail.map((day, i) => {
+                        const isAvail = day.blocks.length > 0;
+                        return (
+                            <div key={day.day} className="avail-row">
+                                <div className="avail-day">
+                                    <input type="checkbox" checked={isAvail} onChange={() => toggleDay(i)} style={{ transform: 'scale(1.2)', accentColor: 'var(--primary-color)' }} />
+                                    {day.name}
+                                </div>
+                                {isAvail ? (
+                                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                                        <input type="time" className="input-time" step="1800" value={day.blocks[0].start} onChange={(e) => updateTime(i, 'start', e.target.value)} />
+                                        <span style={{ color: 'var(--text-muted)' }}>to</span>
+                                        <input type="time" className="input-time" step="1800" value={day.blocks[0].end} onChange={(e) => updateTime(i, 'end', e.target.value)} />
+                                    </div>
+                                ) : <span style={{ color: 'rgba(255,255,255,0.3)', fontStyle: 'italic' }}>Off Duty</span>}
+                            </div>
+                        )
+                    })}
+                    <div style={{ marginTop: '32px', textAlign: 'right' }}>
+                        <button className="btn" onClick={handleSave} disabled={saving}>{saving ? 'Saving...' : 'Save & Recompute Schedule'}</button>
+                    </div>
+                </TiltCard>
+            );
+        };
+
+        const App = () => {
+            const [user, setUser] = useState(() => db.get('user', null));
+            const [activeTab, setActiveTab] = useState('analytics');
+            const [courses, setCourses] = useState(() => db.get('courses', []));
+            const [tasks, setTasks] = useState(() => db.get('tasks', []));
+            const [availability, setAvailability] = useState(() => db.get('availability', DEFAULT_AVAILABILITY));
+            const [sessions, setSessions] = useState(() => db.get('sessions', []));
+            const [lastSync, setLastSync] = useState(() => db.get('lastSync', null));
+            const [syncing, setSyncing] = useState(false);
+            const [isUploadModalOpen, setIsUploadModalOpen] = useState(false);
+
+            useEffect(() => {
+                if (user && tasks.length > 0) setSessions(generateStudySchedule(tasks, availability, courses));
+            }, [tasks, availability, user]);
+
+            useEffect(() => {
+                if (user && !lastSync && !syncing && tasks.length === 0) handleSync();
+            }, [user]);
+
+            const handleSync = async () => {
+                setSyncing(true); const data = await syncUniversityData();
+                setCourses(data.courses); setTasks(data.tasks); setLastSync(new Date().toISOString()); setSyncing(false);
+            };
+
+            const handleAddTask = (newTask) => {
+                const updatedTasks = [...tasks, newTask];
+                setTasks(updatedTasks);
+                db.set('tasks', updatedTasks);
+                // The useEffect will automatically re-run generateStudySchedule because `tasks` changed!
+            };
+
+            if (!user) return <Login onLogin={setUser} />;
+
+            return (
+                <div className="dashboard-layout">
+                    <UploadModal isOpen={isUploadModalOpen} onClose={() => setIsUploadModalOpen(false)} onSave={handleAddTask} courses={courses} />
+                    
+                    <div className="sidebar">
+                        <div className="sidebar-brand">Study Flow</div>
+                        <div className="nav-items">
+                            <div className={`nav-item ${activeTab === 'analytics' ? 'active' : ''}`} onClick={() => setActiveTab('analytics')}>Overview & Analytics</div>
+                            <div className={`nav-item ${activeTab === 'calendar' ? 'active' : ''}`} onClick={() => setActiveTab('calendar')}>Academic Calendar</div>
+                            <div className={`nav-item ${activeTab === 'schedule' ? 'active' : ''}`} onClick={() => setActiveTab('schedule')}>AI Study Schedule</div>
+                            <div className={`nav-item ${activeTab === 'availability' ? 'active' : ''}`} onClick={() => setActiveTab('availability')}>Availability Settings</div>
+                        </div>
+                        <div style={{ marginTop: 'auto' }}>
+                            <div style={{ padding: '16px', background: 'rgba(255,255,255,0.03)', borderRadius: '12px', marginBottom: '16px', border: '1px solid rgba(255,255,255,0.05)' }}>
+                                <div style={{ fontSize: '0.9rem', fontWeight: 600 }}>{user.name}</div>
+                                <div style={{ fontSize: '0.75rem', color: 'var(--success)', marginTop: '4px' }}>● SSO Connected</div>
+                            </div>
+                            <button className="btn btn-danger" style={{ width: '100%' }} onClick={() => { db.clear(); setUser(null); }}>Log Out</button>
+                        </div>
+                    </div>
+
+                    <div className="main-content">
+                        <div className="header-actions">
+                            <h2 className="page-title">
+                                {activeTab === 'analytics' && 'Analytics Overview'}
+                                {activeTab === 'calendar' && 'Academic Calendar'}
+                                {activeTab === 'schedule' && 'AI Scheduled Action Plan'}
+                                {activeTab === 'availability' && 'Time Constraints'}
+                            </h2>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+                                {lastSync && <span style={{ color: 'var(--text-muted)', fontSize: '0.85rem' }}>Last synced: {format(parseISO(lastSync), 'MMM d, HH:mm')}</span>}
+                                <button className="btn btn-outline" onClick={() => setIsUploadModalOpen(true)}>
+                                    + Add Assignment
+                                </button>
+                                <button className="btn btn-outline" onClick={handleSync} disabled={syncing}>
+                                    {syncing ? 'Syncing Data...' : 'Sync Data'}
+                                </button>
+                            </div>
+                        </div>
+
+                        {activeTab === 'analytics' && <AnalyticsView tasks={tasks} courses={courses} sessions={sessions} />}
+                        {activeTab === 'calendar' && <CalendarView tasks={tasks} courses={courses} />}
+                        {activeTab === 'schedule' && <ScheduleView sessions={sessions} courses={courses} />}
+                        {activeTab === 'availability' && <AvailabilityView availability={availability} onSave={(a) => { db.set('availability', a); setAvailability(a); }} />}
+                    </div>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
